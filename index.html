@@ -210,15 +210,12 @@ function draw(from = s, d = 0, t = 1) {
         ctx.lineWidth = 4;
         ctx.lineCap = "round";
         ctx.stroke();
-      } else
-        box(
-          x + 10 * a * k,
-          y,
-          (up ? 7 : 12) * k,
-          (up ? 19 : 5) * k,
-          4 * k,
-          up ? c.eye : c.asleep_eye,
-        );
+      } else {
+        const eyeX = x + 11 * a * k;
+        if (i === 0) box(eyeX, y, 9 * k, 21 * k, 4.5 * k, c.eye);
+        else if (up) box(eyeX, y, 7 * k, 7 * k, 3.5 * k, c.eye);
+        else box(eyeX, y, 12 * k, 4 * k, 2 * k, c.asleep_eye);
+      }
     }
   }
   if (arrow) {
