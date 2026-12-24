@@ -1,223 +1,517 @@
-<!DOCTYPE html>
-<html lang="zh-Hant">
-	<head>
-		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>吸住啦 · Clinglings｜20 關試玩</title>
-<meta name="robots" content="noindex,nofollow,noarchive">
-<meta name="referrer" content="no-referrer">
-<style>html,body{overscroll-behavior:none}#status-progress{accent-color:#38585a}#status strong{color:#2b3238;font:600 22px system-ui;text-align:center}#status small{font:15px system-ui;color:#4f5d66;margin:12px}</style>
-		<style>
-html, body, #canvas {
-	margin: 0;
-	padding: 0;
-	border: 0;
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<title>吸住啦 · Clinglings｜20 關試玩</title><link rel="icon" href="index.icon.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body{margin:0;background:var(--back,#e4e7e9);color:var(--ink,#2b3238);overscroll-behavior:none;font-family:system-ui}
+main{height:100vh;height:100dvh;width:min(100%,510px);margin:auto;position:relative;touch-action:none;padding:max(env(safe-area-inset-top),min(6vh,28px)) 5% max(env(safe-area-inset-bottom),min(5vh,25px));display:grid;grid-template-rows:56px 1fr 60px;padding-inline:min(5vw,24px)}
+header,footer,section,aside,button{display:flex;align-items:center;justify-content:center}header{justify-content:space-between}footer{gap:min(8vw,40px)}
+button{cursor:pointer;color:inherit;background:transparent;border:0;padding:0;width:56px;height:56px;border-radius:12px;font:550 25px system-ui;touch-action:manipulation}
+button:disabled{opacity:.32}button:active{transform:scale(.92)}svg{width:30px;height:30px}footer svg{width:34px;height:34px}#next svg{width:41px;height:41px}
+section{min-height:0;position:relative}canvas{width:100%;height:100%;position:absolute;object-fit:contain}aside{position:absolute;inset:0;background:var(--back);z-index:2;overflow:auto;touch-action:pan-y}#close{position:absolute;top:max(env(safe-area-inset-top),15px);right:5%}
+#grid{display:grid;width:87%;grid-template-columns:repeat(6,1fr);gap:8px;margin:auto;padding:74px 0}#grid button{width:100%;height:auto;aspect-ratio:1;font-size:19px;background:var(--floor);border-radius:23%}#grid .done{background:var(--awake);color:var(--eye)}#grid .current{outline:2px solid var(--ink);outline-offset:2px}
+#grid.themes{grid-template-columns:1fr 1fr;width:min(74%,38vh);gap:20px}#grid.themes button{border-radius:18%}.themes i{width:35%;height:35%;border-radius:26%;display:flex;align-items:center;justify-content:center;gap:12%}.themes i:before,.themes i:after{content:'';width:9%;height:25%;background:currentColor;border-radius:10px}
+[hidden]{display:none!important}@media(max-height:490px){main{grid-template-rows:48px 1fr 48px;padding-block:0}button{height:48px}aside{display:block}#grid.themes{width:55%}}
+</style>
+<main><header><button id="levels" aria-label="選關"></button><button id="num"></button><button id="settings" aria-label="配色"></button></header>
+<section><canvas width="1080" height="1080" aria-label="滑動移動磁鐵"></canvas></section>
+<footer><button id="undo" aria-label="復原"></button><button id="restart" aria-label="重玩"></button><button id="hint" aria-label="提示"></button><button id="next" aria-label="下一關" hidden></button></footer>
+<aside hidden><button id="close" aria-label="關閉"></button><div id="grid"></div></aside></main>
+<noscript>請開啟 JavaScript 才能試玩。</noscript><script>"use strict";
+const levels=[{"id":"first","rows":["..ooo",".....",".....",".m.m.","..@.."]},{"id":"tear","rows":["oo...",".....","+*#..","mm...","....."]},{"id":"arrow","rows":[".....","m@...","mo#o.","..o..","....."]},{"id":"vee","rows":[".....",".....","#o#o#","#.om#","..@.m"]},{"id":"sieve","rows":[".moo.",".~.~.",".....","m@m..","....."]},{"id":"rim","rows":[".....",".....",".~m~.","#m..#","o.o.@"]},{"id":"diamond","rows":["..o..",".o#o.","@mo..","mm#..","....."]},{"id":"block","rows":[".oo.",".oo@","..m.","m##.","...m"]},{"id":"plug","rows":["..o..","..m..",".#w#.","#..@#","..o.."]},{"id":"wedge","rows":["...w.",".@m.o",".....",".#.#o","..#.."]},{"id":"latch","rows":[".oom.","##=##","..@..","..w..",".._.."]},{"id":"hold","rows":[".....","..moo","#=#=#",".m_@.","....."]},{"id":"trio","rows":[".....",".@...",".....","o.omo","#m..#"]},{"id":"fork","rows":["..m.@","...m.","..o..","#o#o#",".mo.."]},{"id":"shelf","rows":[".ooo.",".m...","wm...",".....","@...."]},{"id":"porch","rows":[".....",".mo..","#=#=#",".._..",".@om."]},{"id":"ledge","rows":["#~@~#","mm...","o..mo","#.o.#","....."]},{"id":"chevron","rows":["..@..","....m","..m..","#.o.#",".o#o."]},{"id":"vault","rows":["..o..","#=#=#","._#_.","#mo.#","m.@.."]},{"id":"fall","rows":["m...m","o#.#o","@m...","~...~",".~o~."]}];
+const colors={"porcelain":{"back":"#e4e7e9","floor":"#f4f6f7","shade":"#8b969f","mark":"#c3cacf","awake":"#df4a32","asleep":"#3b434a","eye":"#ffffff","asleep_eye":"#9aa4ac","goal":"#df4a32","shadow":"#2a343c","ink":"#2b3238","faint":"#9aa3aa","wood":"#cbbba3","hole":"#9da8b0","gate":"#5b8794"},"cobalt":{"back":"#dfe5ee","floor":"#f2f5fa","shade":"#7f90aa","mark":"#bcc7d6","awake":"#2148c7","asleep":"#a3b1c5","eye":"#ffffff","asleep_eye":"#5f708a","goal":"#2148c7","shadow":"#1d2f55","ink":"#1c2b4a","faint":"#8f9db3","wood":"#cdbfa8","hole":"#4f5f7c","gate":"#d08a4a"},"celadon":{"back":"#9fb3a8","floor":"#b3c4ba","shade":"#577064","mark":"#8fa599","awake":"#17382f","asleep":"#f3f5f1","eye":"#f3f5f1","asleep_eye":"#8da197","goal":"#17382f","shadow":"#23443a","ink":"#17382f","faint":"#6a8478","wood":"#d6c49a","hole":"#4b665a","gate":"#b8663c"},"clay":{"back":"#c08a74","floor":"#cf9f8b","shade":"#71402e","mark":"#ad7a65","awake":"#47190f","asleep":"#f8efe9","eye":"#f8efe9","asleep_eye":"#b08c7d","goal":"#47190f","shadow":"#4a2114","ink":"#47190f","faint":"#8a5441","wood":"#e3b48f","hole":"#6b3a29","gate":"#4f7a80"},"mustard":{"back":"#dcab35","floor":"#e7bd55","shade":"#8a6410","mark":"#c4962a","awake":"#2a2415","asleep":"#fffaf0","eye":"#fffaf0","asleep_eye":"#b9a26a","goal":"#2a2415","shadow":"#5a400a","ink":"#2a2415","faint":"#94701c","wood":"#b57f2c","hole":"#7d5a10","gate":"#3d6e6c"},"night":{"back":"#171b1f","floor":"#22282d","shade":"#0b0e10","mark":"#3d464d","awake":"#f0ede6","asleep":"#59656e","eye":"#171b1f","asleep_eye":"#a4afb7","goal":"#e0a458","shadow":"#000000","ink":"#f0ede6","faint":"#69747c","wood":"#8d775a","hole":"#07090a","gate":"#5f9a98"}};
+const icons={"levels":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"144\" height=\"144\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4.5\" y=\"4.5\" width=\"6\" height=\"6\" rx=\"1.6\"/><rect x=\"13.5\" y=\"4.5\" width=\"6\" height=\"6\" rx=\"1.6\"/><rect x=\"4.5\" y=\"13.5\" width=\"6\" height=\"6\" rx=\"1.6\"/><rect x=\"13.5\" y=\"13.5\" width=\"6\" height=\"6\" rx=\"1.6\"/></svg>\n","settings":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"144\" height=\"144\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8.5h8M17 8.5h3M4 15.5h3M12 15.5h8\"/><circle cx=\"14.5\" cy=\"8.5\" r=\"2.5\"/><circle cx=\"9.5\" cy=\"15.5\" r=\"2.5\"/></svg>\n","restart":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"144\" height=\"144\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19 12a7 7 0 1 1-2.2-5.1M19 3.6v4h-4\"/></svg>\n","undo":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"144\" height=\"144\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8.5 5 4.5 9l4 4M4.5 9h9.5a5 5 0 0 1 0 10H9\"/></svg>\n","next":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"144\" height=\"144\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg>\n","hint":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"144\" height=\"144\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9.2 16.2c0-1.5-.6-2.3-1.4-3.3a5.6 5.6 0 1 1 8.4 0c-.8 1-1.4 1.8-1.4 3.3z\"/><path d=\"M9.8 19.2h4.4\"/></svg>\n","close":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"144\" height=\"144\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg>\n"};
+// Encode a position as 8*y+x so neighbours never wrap on these 4–5 column boards.
+const dirs = [-8, 8, -1, 1];
+class Board {
+  constructor(rows) {
+    this.cells = [];
+    this.start = [];
+    this.wood = [];
+    this.plates = [];
+    this.goals = [];
+    rows.forEach((row, y) =>
+      [...row].forEach((c, x) => {
+        const p = y * 8 + x;
+        this.cells[p] = c;
+        if ("o*+".includes(c)) this.goals.push(p);
+        if (c === "_") this.plates.push(p);
+        if ("@+".includes(c)) {
+          this.start.unshift(p);
+          this.wood.unshift(false);
+        }
+        if ("m*w".includes(c)) {
+          this.start.push(p);
+          this.wood.push(c === "w");
+        }
+      }),
+    );
+    this.width = rows[0].length;
+    this.height = rows.length;
+  }
+  open(s) {
+    return this.plates.every((p) => s.includes(p));
+  }
+  won(s) {
+    return (
+      s[0] >= 0 &&
+      this.goals.every((p) => s.some((v, i) => v === p && !this.wood[i]))
+    );
+  }
+  spread(s, d) {
+    const open = this.open(s),
+      jam = (p) => {
+        if (!d) return false;
+        while (s.includes(p)) p += d;
+        return (
+          !this.cells[p] ||
+          this.cells[p] === "#" ||
+          (!open && this.cells[p] === "=")
+        );
+      };
+    if (s[0] < 0 || jam(s[0])) return [];
+    const moving = new Set([0]);
+    for (const i of moving)
+      s.forEach((p, j) => {
+        if (p < 0 || moving.has(j)) return;
+        const delta = p - s[i];
+        if (
+          (delta === d ||
+            (!this.wood[i] && !this.wood[j] && dirs.includes(delta))) &&
+          !jam(p)
+        )
+          moving.add(j);
+      });
+    return [...moving].sort((a, b) => a - b);
+  }
+  group(s) {
+    return this.spread(s, 0);
+  }
+  step(s, d) {
+    const moving = this.spread(s, d);
+    if (!moving.length) return s;
+    return s.map((p, i) =>
+      !moving.includes(i) ? p : this.cells[p + d] === "~" ? -1 : p + d,
+    );
+  }
+  hint(s) {
+    const key = (a) =>
+      [
+        a[0],
+        ...a
+          .slice(1)
+          .filter((_, i) => !this.wood[i + 1])
+          .sort(),
+        ...a.filter((_, i) => this.wood[i]).sort(),
+      ].join();
+    const q = [[s, 0]],
+      seen = new Set([key(s)]);
+    for (const [cur, first] of q)
+      for (const d of dirs) {
+        const n = this.step(cur, d),
+          k = key(n);
+        if (n[0] < 0 || seen.has(k)) continue;
+        if (this.won(n)) return first || d;
+        seen.add(k);
+        q.push([n, first || d]);
+      }
+    return 0;
+  }
+}
+if (typeof module !== "undefined") module.exports = Board;
+
+const ctx = document.querySelector("canvas").getContext("2d");
+function box(x, y, w, h, r, color, stroke = 0) {
+  ctx.beginPath();
+  ctx.roundRect(x - w / 2, y - h / 2, w, h, r);
+  if (stroke) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = stroke;
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+}
+const xy = (p) => [(p % 8) * 100 + 50, Math.floor(p / 8) * 100 + 50];
+function draw(from = s, d = 0, t = 1) {
+  const c = colors[theme],
+    w = b.width * 100,
+    h = b.height * 100,
+    won = b.won(s),
+    awake = b.group(s);
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  ctx.clearRect(0, 0, 540, 540);
+  ctx.translate((540 - w) / 2, (540 - h) / 2);
+  ctx.shadowColor = c.shadow + "42";
+  ctx.shadowBlur = 15;
+  ctx.shadowOffsetY = 6;
+  box(w / 2, h / 2, w + 22, h + 22, 37, c.floor);
+  ctx.shadowColor = "transparent";
+  b.cells.forEach((v, p) => {
+    const [x, y] = xy(p);
+    if (v === "#") {
+      box(x, y, 92, 92, 17, c.back);
+      box(x, y + 2, 92, 88, 17, c.shade + "40");
+    } else if (v === "~") {
+      box(x, y, 75, 75, 38, c.hole);
+      box(x, y + 4, 63, 63, 32, "#0003");
+    } else if (v === "_") {
+      box(x, y, 92, 92, 16, c.gate);
+      box(x, y, 80, 80, 12, c.floor + "90");
+    } else if (v === "=") {
+      const open = (a) => b.open(a) || a.includes(p),
+        k = Number(open(from)) * (1 - t) + Number(open(s)) * t;
+      const len = 48 - 41 * k;
+      for (const sign of [-1, 1])
+        box(x + sign * (50 - len / 2), y, len, 40, 5, c.gate);
+    } else if (b.goals.includes(p)) box(x, y, 54, 54, 12, c.goal, 5);
+    else box(x, y, 5, 5, 3, c.mark);
+  });
+  const pieces = s
+    .map((p, i) => {
+      if (p < 0 && (from[i] < 0 || t === 1)) return null;
+      const [a, e] = xy(from[i] < 0 ? p : from[i]),
+        [x, y] = xy(p < 0 ? from[i] + d : p);
+      return {
+        x: a + (x - a) * t,
+        y: e + (y - e) * t,
+        k: p < 0 ? 1 - t : from[i] < 0 ? t : 1,
+        i,
+        color: awake.includes(i) ? c.awake : c.asleep,
+      };
+    })
+    .filter(Boolean);
+  for (const { x, y, k, i, color } of pieces) {
+    if (b.wood[i]) {
+      box(x, y, 81 * k, 81 * k, 7, c.wood);
+      for (const a of [-18, 0, 18])
+        box(x, y + a * k, 54 * k, 4 * k, 2, "#0002");
+      continue;
+    }
+    box(x, y, 81 * k, 81 * k, 21 * k, color);
+    for (const j of pieces) {
+      if (j.i <= i || b.wood[j.i] || k < 1 || j.k < 1) continue;
+      const dx = Math.abs(j.x - x),
+        dy = Math.abs(j.y - y);
+      if ((dx < 1 && dy <= 101) || (dy < 1 && dx <= 101))
+        box((x + j.x) / 2, (y + j.y) / 2, dx || 81, dy || 81, 0, color);
+    }
+  }
+  for (const { x, y, k, i } of pieces) {
+    if (b.wood[i]) continue;
+    const up = awake.includes(i);
+    for (const a of [-1, 1]) {
+      if (won && up) {
+        ctx.beginPath();
+        ctx.arc(x + a * 11, y + 4, 6, Math.PI, 2 * Math.PI);
+        ctx.strokeStyle = c.eye;
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      } else
+        box(
+          x + 10 * a * k,
+          y,
+          (up ? 7 : 12) * k,
+          (up ? 19 : 5) * k,
+          4 * k,
+          up ? c.eye : c.asleep_eye,
+        );
+    }
+  }
+  if (arrow) {
+    ctx.save();
+    ctx.translate(...xy(s[0]));
+    ctx.rotate(
+      Math.atan2(
+        arrow === 8 ? 1 : arrow === -8 ? -1 : 0,
+        Math.abs(arrow) === 1 ? arrow : 0,
+      ),
+    );
+    ctx.translate(34, 0);
+    box(0, 0, 39, 39, 20, c.ink);
+    ctx.strokeStyle = c.floor;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-4, -9);
+    ctx.lineTo(5, 0);
+    ctx.lineTo(-4, 9);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+let raf;
+function animate(old, d) {
+  cancelAnimationFrame(raf);
+  const start = performance.now();
+  function tick(now) {
+    const t = Math.min(1, Math.max(0, (now - start) / 140));
+    draw(old, d, 1 - (1 - t) ** 3);
+    if (t < 1) raf = requestAnimationFrame(tick);
+  }
+  raf = requestAnimationFrame(tick);
 }
 
-body {
-	color: white;
-	background-color: black;
-	overflow: hidden;
-	touch-action: none;
+const $ = (id) => document.getElementById(id),
+  panel = document.querySelector("aside"),
+  grid = $("grid");
+for (const id in icons) $(id).innerHTML = icons[id];
+let index,
+  b,
+  s,
+  theme,
+  arrow = 0,
+  historyStack = [],
+  solved = new Set(),
+  pointer,
+  used = false;
+const key = "clinglings:trial:1";
+function save() {
+  used = true;
+  try {
+    localStorage.setItem(
+      key,
+      JSON.stringify({ theme, level: levels[index].id, solved: [...solved] }),
+    );
+  } catch {}
 }
-
-#canvas {
-	display: block;
+function restore(data) {
+  theme = Object.hasOwn(colors, data?.theme) ? data.theme : "porcelain";
+  solved = new Set(Array.isArray(data?.solved) ? data.solved : []);
+  load(
+    Math.max(
+      0,
+      levels.findIndex((l) => l.id === data?.level),
+    ),
+  );
 }
-
-#canvas:focus {
-	outline: none;
+// Read the earlier Godot IDBFS save once. Never write to it or delay first paint.
+async function legacy() {
+  try {
+    if (!window.indexedDB) return;
+    if (
+      indexedDB.databases &&
+      !(await indexedDB.databases()).some((x) => x.name === "/userfs")
+    )
+      return;
+    const req = indexedDB.open("/userfs");
+    req.onupgradeneeded = () => req.transaction.abort();
+    req.onsuccess = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("FILE_DATA")) {
+        db.close();
+        return;
+      }
+      const get = db
+        .transaction("FILE_DATA")
+        .objectStore("FILE_DATA")
+        .get("/userfs/godot/app_userdata/Clinglings/settings.cfg");
+      get.onsuccess = () => {
+        if (used || !get.result?.contents) return;
+        try {
+          const cfg = new TextDecoder().decode(get.result.contents);
+          restore({
+            theme: cfg.match(/palette="(\w+)"/)?.[1],
+            level: cfg.match(/level="(\w+)"/)?.[1],
+            solved: JSON.parse(cfg.match(/solved=(\[.*\])/)?.[1] || "[]"),
+          });
+          save();
+        } catch {}
+      };
+      db.close();
+    };
+  } catch {}
 }
-
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
+function load(i) {
+  cancelAnimationFrame(raf);
+  index = i;
+  b = new Board(levels[i].rows);
+  s = b.start;
+  historyStack = [];
+  panel.hidden = true;
+  $("num").textContent = i + 1;
+  refresh();
+  draw();
 }
-
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
+function refresh() {
+  const c = colors[theme];
+  for (const k in c) document.body.style.setProperty("--" + k, c[k]);
+  arrow = 0;
+  $("undo").style.color = "";
+  const won = b.won(s);
+  for (const id of ["undo", "restart", "hint"]) $(id).hidden = won;
+  $("undo").disabled = $("restart").disabled = !historyStack.length;
+  $("next").hidden = !won;
+  document.body.dataset.level = index + 1;
+  document.body.dataset.won = won;
 }
-
-#status {
-	background-color: #e4e7e9;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	visibility: hidden;
+let audio;
+const samples = {};
+function unlock() {
+  try {
+    if (!audio) {
+      audio = new AudioContext();
+      for (const name of [
+        "step",
+        "stick",
+        "tear",
+        "gate",
+        "bump",
+        "fall",
+        "win",
+      ])
+        fetch("index." + name + ".wav")
+          .then((r) => r.arrayBuffer())
+          .then((buf) => audio.decodeAudioData(buf))
+          .then((buf) => (samples[name] = buf))
+          .catch(() => {});
+    }
+    if (audio.state !== "running") audio.resume().catch(() => {});
+  } catch {}
 }
-
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
+function play(name) {
+  if (samples[name]) {
+    const src = audio.createBufferSource();
+    src.buffer = samples[name];
+    src.connect(audio.destination);
+    src.start();
+  }
 }
-
-#status-splash.show-image--false {
-	display: none;
+function walk(d) {
+  if (!panel.hidden || b.won(s)) return;
+  const old = s;
+  s = b.step(s, d);
+  if (old === s) {
+    play("bump");
+    return;
+  }
+  historyStack.push(old);
+  refresh();
+  animate(old, d);
+  const change = b.group(s).length - b.group(old).length;
+  play(
+    s.some((p, i) => p < 0 && old[i] >= 0)
+      ? "fall"
+      : change > 0
+        ? "stick"
+        : change < 0
+          ? "tear"
+          : "step",
+  );
+  if (b.open(old) !== b.open(s)) play("gate");
+  if (b.won(s)) {
+    solved.add(levels[index].id);
+    play("win");
+    save();
+  }
 }
-
-#status-splash.fullsize--true {
-	height: 100%;
-	width: 100%;
-	object-fit: contain;
+function menu(settings) {
+  pointer = null;
+  grid.replaceChildren();
+  grid.className = settings ? "themes" : "";
+  (settings ? Object.keys(colors) : levels).forEach((item, i) => {
+    const el = document.createElement("button");
+    grid.append(el);
+    if (settings) {
+      const c = colors[item];
+      el.style.background = c.back;
+      el.setAttribute(
+        "aria-label",
+        ["白瓷", "鈷藍", "青瓷", "陶土", "芥黃", "夜色"][i],
+      );
+      el.innerHTML = `<i style="background:${c.awake};color:${c.eye}"></i><i style="background:${c.asleep};color:${c.asleep_eye}"></i>`;
+      el.classList.toggle("current", theme === item);
+      el.onclick = () => {
+        theme = item;
+        panel.hidden = true;
+        refresh();
+        draw();
+        save();
+      };
+    } else {
+      el.textContent = i + 1;
+      el.classList.toggle("done", solved.has(item.id));
+      el.classList.toggle("current", index === i);
+      el.onclick = () => {
+        load(i);
+        save();
+      };
+    }
+  });
+  panel.hidden = false;
 }
-
-#status-splash.use-filter--false {
-	image-rendering: pixelated;
+$("levels").onclick = $("num").onclick = () => menu(false);
+$("settings").onclick = () => menu(true);
+$("close").onclick = () => (panel.hidden = true);
+$("next").onclick = () => {
+  if (index === levels.length - 1) menu(false);
+  else {
+    load(index + 1);
+    save();
+  }
+};
+$("restart").onclick = () => load(index);
+$("undo").onclick = () => {
+  if (historyStack.length) {
+    const old = s;
+    s = historyStack.pop();
+    refresh();
+    animate(old, 0);
+  }
+};
+$("hint").onclick = () => {
+  arrow = b.hint(s);
+  if (!arrow) $("undo").style.color = colors[theme].goal;
+  draw();
+};
+const area = document.querySelector("section");
+document.addEventListener("pointerdown", () => {
+  used = true;
+  unlock();
+});
+area.onpointerdown = (e) => {
+  if (e.isPrimary) {
+    pointer = e;
+    area.setPointerCapture(e.pointerId);
+  }
+};
+function swipe(e) {
+  if (pointer?.pointerId !== e.pointerId) return;
+  const x = e.clientX - pointer.clientX,
+    y = e.clientY - pointer.clientY;
+  if (
+    Math.max(Math.abs(x), Math.abs(y)) < Math.max(16, area.clientWidth * 0.055)
+  )
+    return;
+  pointer = null;
+  walk(Math.abs(x) > Math.abs(y) ? Math.sign(x) : 8 * Math.sign(y));
 }
-
-#status-progress, #status-notice {
-	display: none;
-}
-
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
-}
-
-#status-notice {
-	background-color: #5b3943;
-	border-radius: 0.5rem;
-	border: 1px solid #9b3943;
-	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
-	margin: 0 2rem;
-	overflow: hidden;
-	padding: 1rem;
-	text-align: center;
-	z-index: 1;
-}
-		</style>
-		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
-<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
-
-	</head>
-	<body>
-		<canvas id="canvas">
-			Your browser does not support the canvas tag.
-		</canvas>
-
-		<noscript>
-			Your browser does not support JavaScript.
-		</noscript>
-
-		<div id="status"><strong>吸住啦</strong><small>正在載入 20 關試玩版…</small>
-			<img id="status-splash" class="show-image--false fullsize--true use-filter--true" src="index.png" alt="">
-			<progress id="status-progress"></progress>
-			<div id="status-notice"></div>
-		</div>
-
-		<script src="index.js"></script>
-		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4559700,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const GODOT_THREADS_ENABLED = false;
-const engine = new Engine(GODOT_CONFIG);
-
-(function () {
-	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
-	const statusNotice = document.getElementById('status-notice');
-
-	let initializing = true;
-	let statusMode = '';
-
-	function setStatusMode(mode) {
-		if (statusMode === mode || !initializing) {
-			return;
-		}
-		if (mode === 'hidden') {
-			statusOverlay.remove();
-			initializing = false;
-			return;
-		}
-		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
-		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
-		statusMode = mode;
-	}
-
-	function setStatusNotice(text) {
-		while (statusNotice.lastChild) {
-			statusNotice.removeChild(statusNotice.lastChild);
-		}
-		const lines = text.split('\n');
-		lines.forEach((line) => {
-			statusNotice.appendChild(document.createTextNode(line));
-			statusNotice.appendChild(document.createElement('br'));
-		});
-	}
-
-	function displayFailureNotice(err) {
-		console.error(err);
-		if (err instanceof Error) {
-			setStatusNotice(err.message);
-		} else if (typeof err === 'string') {
-			setStatusNotice(err);
-		} else {
-			setStatusNotice('An unknown error occurred.');
-		}
-		setStatusMode('notice');document.querySelector('#status small').textContent='載入失敗，請用 Safari 或 Chrome 重新開啟。';
-		initializing = false;
-	}
-
-	const missing = Engine.getMissingFeatures({
-		threads: GODOT_THREADS_ENABLED,
-	});
-
-	if (missing.length !== 0) {
-		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
-			let serviceWorkerRegistrationPromise;
-			try {
-				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
-			} catch (err) {
-				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
-			}
-			// There's a chance that installing the service worker would fix the issue
-			Promise.race([
-				serviceWorkerRegistrationPromise.then((registration) => {
-					if (registration != null) {
-						return Promise.reject(new Error('Service worker already exists.'));
-					}
-					return registration;
-				}).then(() => engine.installServiceWorker()),
-				// For some reason, `getRegistration()` can stall
-				new Promise((resolve) => {
-					setTimeout(() => resolve(), 2000);
-				}),
-			]).then(() => {
-				// Reload if there was no error.
-				window.location.reload();
-			}).catch((err) => {
-				console.error('Error while registering service worker:', err);
-			});
-		} else {
-			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
-		}
-	} else {
-		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
-			},
-		}).then(() => {
-			setStatusMode('hidden');
-		}, displayFailureNotice);
-	}
-}());
-		</script>
-	</body>
-</html>
-
+area.onpointermove = swipe;
+area.onpointerup = (e) => {
+  swipe(e);
+  if (e.isPrimary) pointer = null;
+};
+area.onpointercancel = () => (pointer = null);
+window.onkeydown = (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Escape") panel.hidden = true;
+  if (!panel.hidden) return;
+  const d = { ArrowUp: -8, ArrowDown: 8, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (d) {
+    e.preventDefault();
+    used = true;
+    unlock();
+    walk(d);
+  }
+  if (!b.won(s) && e.key === "z") $("undo").click();
+  if (!b.won(s) && e.key === "r") $("restart").click();
+};
+let stored;
+try {
+  stored = JSON.parse(localStorage.getItem(key));
+} catch {}
+restore(stored);
+if (!stored) legacy();
+</script></html>
