@@ -202,6 +202,24 @@ function draw(from = s, d = 0, t = 1) {
   for (const { x, y, k, i } of pieces) {
     if (b.wood[i]) continue;
     const up = awake.includes(i);
+    // Keep the crown inside its cell, including on the top row and under hints.
+    if (i === 0 && k > 0) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(k, k);
+      ctx.beginPath();
+      ctx.moveTo(-16, -33);
+      ctx.lineTo(-8, -26);
+      ctx.lineTo(0, -36);
+      ctx.lineTo(8, -26);
+      ctx.lineTo(16, -33);
+      ctx.lineTo(13, -18);
+      ctx.lineTo(-13, -18);
+      ctx.closePath();
+      ctx.fillStyle = c.eye;
+      ctx.fill();
+      ctx.restore();
+    }
     for (const a of [-1, 1]) {
       if (won && up) {
         ctx.beginPath();
@@ -227,7 +245,7 @@ function draw(from = s, d = 0, t = 1) {
         Math.abs(arrow) === 1 ? arrow : 0,
       ),
     );
-    ctx.translate(34, 0);
+    ctx.translate(arrow === -8 ? 57 : 34, 0);
     box(0, 0, 39, 39, 20, c.ink);
     ctx.strokeStyle = c.floor;
     ctx.lineWidth = 4;
